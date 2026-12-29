@@ -139,12 +139,46 @@ func parse(input string, path string) ([]*SSHHost, error) {
 	var sshConfigs []*SSHHost
 	var next item
 	var sshHost *SSHHost
+	var inMatch bool
 	var onlyIncludes bool = !strings.Contains(input, "Host ") && strings.Contains(input, "Include ")
 
 	lexer := lex(input)
 Loop:
 	for {
 		token := lexer.nextItem()
+
+		if token.typ == itemMatch {
+			if sshHost != nil {
+				sshConfigs = append(sshConfigs, sshHost)
+				sshHost = nil
+			}
+			next = lexer.nextItem()
+			if next.typ != itemValue {
+				return nil, fmt.Errorf("%s", next.val)
+			}
+			inMatch = true
+			continue Loop
+		}
+
+		if inMatch {
+			switch token.typ {
+			case itemEOF:
+				break Loop
+			case itemError:
+				return nil, fmt.Errorf("%s at pos %d", token.val, token.pos)
+			case itemHost, itemInclude:
+				inMatch = false
+			case itemValue:
+				continue Loop
+			default:
+				// Skip config options scoped to the Match block.
+				next = lexer.nextItem()
+				if next.typ != itemValue {
+					return nil, fmt.Errorf("%s", next.val)
+				}
+				continue Loop
+			}
+		}
 
 		if sshHost == nil {
 			if token.typ == itemEOF {
