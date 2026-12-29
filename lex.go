@@ -54,6 +54,7 @@ const (
 	itemRemoteForward
 	itemDynamicForward
 	itemInclude
+	itemMatch
 	itemCiphers
 	itemMACs
 )
@@ -73,6 +74,7 @@ var variables = map[string]itemType{
 	"remoteforward":     itemRemoteForward,
 	"dynamicforward":    itemDynamicForward,
 	"include":           itemInclude,
+	"match":             itemMatch,
 	"ciphers":           itemCiphers,
 	"macs":              itemMACs,
 }
